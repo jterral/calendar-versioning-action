@@ -7,3 +7,6 @@ updates:
       interval: "weekly"
     labels:
       - "dependencies"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
