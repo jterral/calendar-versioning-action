@@ -21,15 +21,24 @@ This GitHub Action automatically generates time-based version tags following the
 
 This action generates versions in the format: `YY.WW.PATCH`
 
-- **YY**: Last two digits of the current year
-- **WW**: Week number of the year (00-53)
-- **PATCH**: Incremental number for releases within the same week
+- **YY**: Last two digits of the ISO 8601 week-based year
+- **WW**: ISO 8601 week number (1-53, no leading zero)
+- **PATCH**: Highest existing patch of the week plus one, starting at 0
 
 **Examples:**
 
 - First release of week 42 in 2025: `25.42.0`
 - Second release of the same week: `25.42.1`
+- First release of week 5 in 2026: `26.5.0`
 - With build number: `25.42.1+1234`
+
+> [!NOTE]
+> ISO weeks start on Monday, and the days around January 1st belong to the week of the year that contains them: December 29, 2025 produces `26.1.x`, not `25.52.x`.
+> Before v2, the action used `%y.%U` (weeks starting on Sunday, 00-53, zero-padded). See "Upgrading from v1" below.
+
+### Upgrading from v1
+
+v2 changes the generated tags: the week follows ISO 8601 and has no leading zero. On the week you switch, the week number can differ from the one v1 would have produced, so check that the first v2 tag is higher than your latest v1 tag.
 
 ## 🚀 Quick Start
 
@@ -47,7 +56,7 @@ jobs:
     steps:
       - name: Generate CalVer tag
         id: calver
-        uses: jterral/calendar-versioning-action@v1
+        uses: jterral/calendar-versioning-action@v2
 
       - name: Create GitHub Release
         uses: actions/create-release@v1
@@ -62,7 +71,7 @@ jobs:
 
 ```yaml
 - name: Generate CalVer tag with prefix
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
   with:
     tag-prefix: 'api-'
     tag-push: 'true'
@@ -101,7 +110,7 @@ jobs:
 ```yaml
 - name: Generate version (no push)
   id: calver
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
   with:
     tag-push: 'false'
 
@@ -116,7 +125,7 @@ jobs:
 ```yaml
 - name: Generate API version
   id: calver
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
   with:
     tag-prefix: 'api-'
     tag-push: 'true'
@@ -132,7 +141,7 @@ jobs:
 ```yaml
 - name: Generate CalVer
   id: calver
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
 
 - name: Build and push Docker image
   run: |

@@ -51,9 +51,21 @@ runs:
       run: |
         echo "::group::🔖 Versioning"
 
-        calver=$(date +'%y.%U')
-        minor=$(git tag -l "${INPUT_TAG_PREFIX}${calver}.*" | sort -V | wc -l)
-        tag="${INPUT_TAG_PREFIX}${calver}.${minor}"
+        # %g (ISO year) pairs with %V (ISO week): %y would mismatch around January 1st.
+        # A single date call keeps both values consistent if the clock crosses midnight.
+        read -r year week < <(date +'%g %V')
+        # Base 10 drops the leading zero of the week (01 -> 1) without octal parsing
+        base="${INPUT_TAG_PREFIX}${year}.$((10#${week}))"
+
+        # Next patch is the highest existing one plus 1, so a deleted tag never causes a collision
+        patch=0
+        while IFS= read -r existing; do
+          current="${existing#"${base}."}"
+          if [[ "$current" =~ ^[0-9]+$ ]] && (( 10#$current >= patch )); then
+            patch=$((10#$current + 1))
+          fi
+        done < <(git tag -l "${base}.*")
+        tag="${base}.${patch}"
         version="${tag}+${GITHUB_RUN_NUMBER}"
 
         echo "tag=$tag" >> "$GITHUB_OUTPUT"
