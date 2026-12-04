@@ -1,0 +1,6 @@
+[env]
+PROJECT_NAME = "calendar-versioning-action"
+
+[tools]
+gitversion = "7.0"
+pre-commit = "4.7"
