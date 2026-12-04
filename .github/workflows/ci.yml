@@ -3,16 +3,17 @@ name: ci
 on:
   workflow_dispatch:
   pull_request:
-  push:
-    branches:
-      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  versioning:
+  test:
     runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.calver.outputs.tag }}
-      version: ${{ steps.calver.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,21 +23,33 @@ jobs:
         name: Calendar Versioning Action
         uses: ./
         with:
-          tag-push: "false" # or "true" if you want to push the tag
-          tag-prefix: "example-" # optional prefix for the tag
-          commit-email: "github-actions[bot]@users.noreply.github.com" # optional commit email
-          commit-name: "github-actions[bot]" # optional commit name
+          tag-prefix: "ci-"
 
-      - name: Display generated tag and version
+      - name: Check generated tag and version
+        env:
+          TAG: ${{ steps.calver.outputs.tag }}
+          VERSION: ${{ steps.calver.outputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          echo "Tag: ${{ steps.calver.outputs.tag }}"
-          echo "Version: ${{ steps.calver.outputs.version }}"
+          echo "Tag: $TAG"
+          echo "Version: $VERSION"
 
-  usage:
-    runs-on: ubuntu-latest
-    needs: versioning
-    steps:
-      - name: Use generated tag and version
-        run: |
-          echo "Tag from previous job: ${{ needs.versioning.outputs.tag }}"
-          echo "Version from previous job: ${{ needs.versioning.outputs.version }}"
+          read -r year week < <(date +'%g %V')
+          expected="ci-${year}.$((10#${week}))."
+
+          if [[ ! "$TAG" =~ ^ci-[0-9]{2}\.[1-9][0-9]?\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Tag '$TAG' does not match the ci-YY.WW.PATCH format"
+            exit 1
+          fi
+          if [[ "$TAG" != "${expected}"* ]]; then
+            echo "::error::Tag '$TAG' does not start with the current ISO week '${expected}'"
+            exit 1
+          fi
+          if [[ "$VERSION" != "${TAG}+${RUN_NUMBER}" ]]; then
+            echo "::error::Version '$VERSION' is not '${TAG}+${RUN_NUMBER}'"
+            exit 1
+          fi
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "::error::Tag '$TAG' was not created locally"
+            exit 1
+          fi
