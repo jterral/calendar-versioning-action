@@ -16,40 +16,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
         with:
-          fetch-depth: 0
+          install_args: yq
+
+      - name: Test the tag generation
+        run: mise run action:test
 
       - id: calver
-        name: Calendar Versioning Action
+        name: Run the action end to end
         uses: ./
         with:
           tag-prefix: "ci-"
 
-      - name: Check generated tag and version
+      - name: Display generated tag and version
         env:
           TAG: ${{ steps.calver.outputs.tag }}
           VERSION: ${{ steps.calver.outputs.version }}
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
           echo "Tag: $TAG"
           echo "Version: $VERSION"
-
-          read -r year week < <(date +'%g %V')
-          expected="ci-${year}.$((10#${week}))."
-
-          if [[ ! "$TAG" =~ ^ci-[0-9]{2}\.[1-9][0-9]?\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::Tag '$TAG' does not match the ci-YY.WW.PATCH format"
-            exit 1
-          fi
-          if [[ "$TAG" != "${expected}"* ]]; then
-            echo "::error::Tag '$TAG' does not start with the current ISO week '${expected}'"
-            exit 1
-          fi
-          if [[ "$VERSION" != "${TAG}+${RUN_NUMBER}" ]]; then
-            echo "::error::Version '$VERSION' is not '${TAG}+${RUN_NUMBER}'"
-            exit 1
-          fi
-          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-            echo "::error::Tag '$TAG' was not created locally"
-            exit 1
-          fi

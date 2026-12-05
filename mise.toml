@@ -4,9 +4,11 @@ PROJECT_NAME = "calendar-versioning-action"
 [tools]
 gitversion = "7.0"
 pre-commit = "4.7"
+yq = "4.54"
 
 [task_config]
 includes = [
   "git::https://github.com/jterral/mise-tasks.git//tasks/precommit?ref=v4.0.1",
   "git::https://github.com/jterral/mise-tasks.git//tasks/version?ref=v4.0.1",
+  ".mise-tasks",
 ]
