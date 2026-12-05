@@ -21,15 +21,24 @@ This GitHub Action automatically generates time-based version tags following the
 
 This action generates versions in the format: `YY.WW.PATCH`
 
-- **YY**: Last two digits of the current year
-- **WW**: Week number of the year (00-53)
-- **PATCH**: Incremental number for releases within the same week
+- **YY**: Last two digits of the ISO 8601 week-based year
+- **WW**: ISO 8601 week number (1-53, no leading zero)
+- **PATCH**: Highest existing patch of the week plus one, starting at 0
 
 **Examples:**
 
 - First release of week 42 in 2025: `25.42.0`
 - Second release of the same week: `25.42.1`
+- First release of week 5 in 2026: `26.5.0`
 - With build number: `25.42.1+1234`
+
+> [!NOTE]
+> ISO weeks start on Monday, and a week belongs to the year that contains its Thursday. The days around January 1st can therefore count for the previous or the next year: December 29, 2025 produces `26.1.x`, not `25.52.x`.
+> Before v2, the action used `%y.%U` (weeks starting on Sunday, 00-53, zero-padded). See "Upgrading from v1" below.
+
+### Upgrading from v1
+
+v2 changes the generated tags: the week follows ISO 8601 and has no leading zero. On the week you switch, the week number can differ from the one v1 would have produced, so check that the first v2 tag is higher than your latest v1 tag.
 
 ## 🚀 Quick Start
 
@@ -41,28 +50,29 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - name: Generate CalVer tag
         id: calver
-        uses: jterral/calendar-versioning-action@v1
+        uses: jterral/calendar-versioning-action@v2
 
       - name: Create GitHub Release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.calver.outputs.tag }}
-          release_name: Release ${{ steps.calver.outputs.version }}
+          name: Release ${{ steps.calver.outputs.version }}
 ```
 
 ### Step 2: Customize (Optional)
 
 ```yaml
 - name: Generate CalVer tag with prefix
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
   with:
     tag-prefix: 'api-'
     tag-push: 'true'
@@ -76,15 +86,17 @@ jobs:
 |-------|-------------|----------|---------|
 | `tag-prefix` | Optional prefix for the tag (e.g., 'api-') | No | `""` (empty) |
 | `tag-push` | Whether to push the tag to the remote repository | No | `false` |
-| `commit-email` | Git user email for tag commits | No | `github-actions[bot]@users.noreply.github.com` |
-| `commit-name` | Git user name for tag commits | No | `github-actions[bot]` |
+| `commit-email` | Git user email of the tagger | No | `github-actions[bot]@users.noreply.github.com` |
+| `commit-name` | Git user name of the tagger | No | `github-actions[bot]` |
+
+The action always creates the tag locally, as an annotated tag whose message is the `version` output. `tag-push` only decides whether it is pushed to `origin`: with `false`, the tag exists in the runner's clone only, until you push it yourself or a later step creates it on GitHub (for example a release).
 
 ## 📤 Outputs
 
 | Output | Description | Example |
 |--------|-------------|---------|
 | `tag` | The generated CalVer tag (with prefix if specified) | `25.42.1` or `api-25.42.1` |
-| `version` | Tag with build number suffix | `25.42.1+1234` |
+| `version` | Tag with the workflow run number as build metadata | `25.42.1+1234` |
 
 ## 💡 Use Cases
 
@@ -101,7 +113,7 @@ jobs:
 ```yaml
 - name: Generate version (no push)
   id: calver
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
   with:
     tag-push: 'false'
 
@@ -116,7 +128,7 @@ jobs:
 ```yaml
 - name: Generate API version
   id: calver
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
   with:
     tag-prefix: 'api-'
     tag-push: 'true'
@@ -132,14 +144,16 @@ jobs:
 ```yaml
 - name: Generate CalVer
   id: calver
-  uses: jterral/calendar-versioning-action@v1
+  uses: jterral/calendar-versioning-action@v2
 
 - name: Build and push Docker image
+  env:
+    TAG: ${{ steps.calver.outputs.tag }}
+    VERSION: ${{ steps.calver.outputs.version }}
   run: |
-    docker build -t myapp:${{ steps.calver.outputs.tag }} .
-    docker build -t myapp:${{ steps.calver.outputs.version }} .
-    docker push myapp:${{ steps.calver.outputs.tag }}
-    docker push myapp:${{ steps.calver.outputs.version }}
+    # Docker tags do not allow "+": use "-" for the build number
+    docker build -t "myapp:${TAG}" -t "myapp:${VERSION/+/-}" .
+    docker push --all-tags myapp
 ```
 
 ## ⚠️ Requirements
