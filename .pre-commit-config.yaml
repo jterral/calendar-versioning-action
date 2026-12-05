@@ -3,15 +3,15 @@ default_stages:
 
 repos:
   - repo: https://github.com/compilerla/conventional-pre-commit
-    rev: v4.2.0
+    rev: v4.5.0
     hooks:
       - id: conventional-pre-commit
         name: check conventional commit
         stages: [commit-msg]
-        args: [fix, feat, test, ci, chore, wip]
+        args: [--strict, --force-scope, feat, fix, chore, docs, refactor]
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: trailing-whitespace
       - id: mixed-line-ending
@@ -24,7 +24,7 @@ repos:
           - "markdown"
 
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.28.0
+    rev: v8.30.0
     hooks:
       - id: gitleaks
         name: detect hardcoded secrets
