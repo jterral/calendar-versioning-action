@@ -6,9 +6,12 @@ gitversion = "7.0"
 pre-commit = "4.7"
 yq = "4.54"
 
+[settings]
+experimental = true
+
 [task_config]
 includes = [
-  "git::https://github.com/jterral/mise-tasks.git//tasks/precommit?ref=v4.0.1",
-  "git::https://github.com/jterral/mise-tasks.git//tasks/version?ref=v4.0.1",
+  "git::https://github.com/jterral/mise-tasks.git//tasks/precommit?ref=v4.1.0",
+  "git::https://github.com/jterral/mise-tasks.git//tasks/version?ref=v4.1.0",
   ".mise-tasks",
 ]
