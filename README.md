@@ -165,6 +165,20 @@ The action always creates the tag locally, as an annotated tag whose message is 
 
 We welcome contributions! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
 
+### Development
+
+Tooling is managed with [mise](https://mise.jdx.dev/) (see `mise.toml`).
+
+```bash
+mise install                    # install prek, yq and gitversion
+mise run pre-commit:install     # install git hooks (pre-commit + commit-msg)
+mise run pre-commit:run-all     # run all hooks
+mise run action:test            # test the tag generation (requires GNU date)
+```
+
+Commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/) (scope required).
+The action itself is released with SemVer: merging to `main` publishes a release and moves the major tag.
+
 ## 📄 License
 
 This project is licensed under the [MIT License](LICENSE) - see the LICENSE file for details.

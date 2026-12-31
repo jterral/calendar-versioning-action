@@ -12,6 +12,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pre-commit:
+    uses: jterral/github-workflows/.github/workflows/pre-commit.yml@v1
+
   test:
     runs-on: ubuntu-latest
     steps:
